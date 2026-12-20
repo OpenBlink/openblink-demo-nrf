@@ -161,7 +161,7 @@ $ west flash
 
 ### 字节码和存储迁移
 
-只加载受信任的 RITE0400 字节码。新下载使用 ZMS ID 3、4，分别对应槽 1、2。如果新 ID 不存在，则只读相应的旧 ID 1 或 2；遇到 RITE0300 或不可用的数据时回退到出厂程序。同时长按 SW1 和 SW4 十秒会删除新槽和 BLE 绑定，并停用旧 ID 回退，但不擦除旧数据。松开按键后重启。Blink v1 的 `R` 只会重启。若需保留回退数据，请避免整片擦除。
+只加载受信任的 RITE0400 字节码。下载使用原有的 ZMS ID 1、2，分别对应插槽 1、2。遇到 RITE0300 或不可用的数据时回退到出厂程序；上传成功后将替换存储的数据。同时长按 SW1 和 SW4 十秒会清除两个程序插槽和 BLE 绑定。松开按键后重启。Blink v1 的 `R` 只会重启。
 
 烧录完成后，设备会以 `OpenBlink` 为名开始 BLE 广播。通过 [VSCode 扩展](https://github.com/OpenBlink/openblink-vscode-extension) 或 [Web IDE](https://github.com/OpenBlink/openblink-webide) 连接即可开始 Blink。
 

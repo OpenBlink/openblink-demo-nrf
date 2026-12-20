@@ -84,33 +84,12 @@ static enum openblink_status storage_result(ssize_t result, size_t *count) {
   return OPENBLINK_OK;
 }
 
-static uint32_t readable_id(uint32_t id, ssize_t *size) {
-  *size = zms_get_data_length(&fs, id);
-  if (*size == -ENOENT) {
-    const ssize_t reset = zms_get_data_length(&fs, STORAGE_LEGACY_RESET);
-    if (reset == -ENOENT) {
-      id = id == STORAGE_SLOT1 ? STORAGE_LEGACY_SLOT1 : STORAGE_LEGACY_SLOT2;
-      *size = zms_get_data_length(&fs, id);
-    } else if (reset < 0) {
-      *size = reset;
-    }
-  }
-  return id;
-}
-
 enum openblink_status storage_length(void *user, uint32_t id, size_t *length) {
-  ssize_t size;
-  readable_id(id, &size);
-  return storage_result(size, length);
+  return storage_result(zms_get_data_length(&fs, id), length);
 }
 
 enum openblink_status storage_read(void *user, uint32_t id, uint8_t *data,
                                   size_t capacity, size_t *read) {
-  ssize_t size;
-  id = readable_id(id, &size);
-  if (size < 0) {
-    return storage_result(size, NULL);
-  }
   return storage_result(zms_read(&fs, id, data, capacity), read);
 }
 
@@ -131,13 +110,11 @@ enum openblink_status storage_delete(void *user, uint32_t id) {
 }
 
 fn_t storage_factory_reset(void) {
-  const uint8_t marker = 1;
   k_mutex_lock(&mutex_storage, K_FOREVER);
-  const ssize_t marked = zms_write(&fs, STORAGE_LEGACY_RESET, &marker, sizeof(marker));
   const bool slot1 = storage_delete(NULL, STORAGE_SLOT1) >= OPENBLINK_OK;
   const bool slot2 = storage_delete(NULL, STORAGE_SLOT2) >= OPENBLINK_OK;
   k_mutex_unlock(&mutex_storage);
-  return marked >= 0 && slot1 && slot2 ? kSuccess : kFailure;
+  return slot1 && slot2 ? kSuccess : kFailure;
 }
 
 /**

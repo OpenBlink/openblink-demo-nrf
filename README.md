@@ -161,7 +161,7 @@ $ west flash
 
 ### Bytecode and storage upgrades
 
-Only load trusted RITE0400 bytecode. New downloads use ZMS IDs 3 and 4 for slots 1 and 2. When an ID is missing, the demo reads the matching old ID (1 or 2) without changing it; RITE0300 or unusable data falls back to the factory program. Holding SW1 and SW4 for ten seconds clears the new slots and BLE bonds and disables fallback to the old IDs, without erasing them. Release the buttons to reboot. Blink v1 `R` is just a reboot. Avoid mass erase if you need to retain rollback data.
+Only load trusted RITE0400 bytecode. Downloads use the original ZMS IDs 1 and 2 for slots 1 and 2. RITE0300 or unusable data falls back to the factory program; a successful upload replaces the stored data. Holding SW1 and SW4 for ten seconds erases both program slots and clears BLE bonds. Release the buttons to reboot. Blink v1 `R` is just a reboot.
 
 Once flashing completes, the device starts advertising over BLE as `OpenBlink`. Connect from the [VSCode extension](https://github.com/OpenBlink/openblink-vscode-extension) or the [Web IDE](https://github.com/OpenBlink/openblink-webide) to start Blinking.
 

@@ -58,9 +58,9 @@ ZTEST(demo_storage, test_upgrade_program_disconnect_and_factory_reset) {
       .sector_count = 30,
   };
   zassert_ok(zms_mount(&raw));
-  zassert_equal(zms_write(&raw, STORAGE_LEGACY_SLOT1, legacy, sizeof(legacy) - 1),
+  zassert_equal(zms_write(&raw, 1, legacy, sizeof(legacy) - 1),
                 sizeof(legacy) - 1);
-  zassert_equal(zms_write(&raw, STORAGE_LEGACY_SLOT2, previous, sizeof(previous) - 1),
+  zassert_equal(zms_write(&raw, 2, previous, sizeof(previous) - 1),
                 sizeof(previous) - 1);
   zassert_equal(storage_init(), kSuccess);
 
@@ -96,21 +96,29 @@ ZTEST(demo_storage, test_upgrade_program_disconnect_and_factory_reset) {
   uint8_t d[6 + sizeof(program) - 1] = {1, 'D', 0, 0, sizeof(program) - 1, 0};
   memcpy(d + 6, program, sizeof(program) - 1);
   const uint16_t crc = openblink_crc16(program, sizeof(program) - 1);
-  const uint8_t p[] = {1, 'P', sizeof(program) - 1, 0, crc & 0xff, crc >> 8, 1, 0};
+  uint8_t p[] = {1, 'P', sizeof(program) - 1, 0, crc & 0xff, crc >> 8, 1, 0};
   zassert_equal(openblink_receive(gen, d, sizeof(d), &frame), OPENBLINK_OK);
   zassert_equal(openblink_receive(gen, p, sizeof(p), &frame), OPENBLINK_OK);
   zassert_str_equal(response, "OK slot:1");
   check_load(1, OPENBLINK_OK, OPENBLINK_OK, program);
+  p[6] = 2;
+  zassert_equal(openblink_receive(gen, d, sizeof(d), &frame), OPENBLINK_OK);
+  zassert_equal(openblink_receive(gen, p, sizeof(p), &frame), OPENBLINK_OK);
+  zassert_str_equal(response, "OK slot:2");
+  check_load(2, OPENBLINK_OK, OPENBLINK_OK, program);
+  zassert_ok(zms_mount(&raw));
+  uint8_t stored[sizeof(program)];
+  zassert_equal(zms_read(&raw, 1, stored, sizeof(stored)), sizeof(program) - 1);
+  zassert_mem_equal(stored, program, sizeof(program) - 1);
+  zassert_equal(zms_read(&raw, 2, stored, sizeof(stored)), sizeof(program) - 1);
+  zassert_mem_equal(stored, program, sizeof(program) - 1);
 
   zassert_equal(storage_factory_reset(), kSuccess);
   check_load(1, OPENBLINK_FACTORY_DEFAULT, OPENBLINK_NOT_FOUND, factory);
   check_load(2, OPENBLINK_FACTORY_DEFAULT, OPENBLINK_NOT_FOUND, factory);
   zassert_ok(zms_mount(&raw));
-  uint8_t retained[sizeof(legacy)];
-  zassert_equal(zms_read(&raw, STORAGE_LEGACY_SLOT1, retained, sizeof(retained)), sizeof(legacy) - 1);
-  zassert_mem_equal(retained, legacy, sizeof(legacy) - 1);
-  zassert_equal(zms_read(&raw, STORAGE_LEGACY_SLOT2, retained, sizeof(retained)), sizeof(previous) - 1);
-  zassert_mem_equal(retained, previous, sizeof(previous) - 1);
+  zassert_equal(zms_read(&raw, 1, stored, sizeof(stored)), -ENOENT);
+  zassert_equal(zms_read(&raw, 2, stored, sizeof(stored)), -ENOENT);
   openblink_deinit();
 }
 

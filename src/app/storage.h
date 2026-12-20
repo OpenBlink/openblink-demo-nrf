@@ -18,11 +18,8 @@
 #include "../lib/fn.h"
 
 enum {
-  STORAGE_LEGACY_SLOT1 = 1,
-  STORAGE_LEGACY_SLOT2 = 2,
-  STORAGE_SLOT1 = 3,
-  STORAGE_SLOT2 = 4,
-  STORAGE_LEGACY_RESET = 5,
+  STORAGE_SLOT1 = 1,
+  STORAGE_SLOT2 = 2,
 };
 
 extern struct k_mutex mutex_storage;
