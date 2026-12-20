@@ -6,7 +6,19 @@
 #include <zephyr/ztest.h>
 
 #include "blink_v1.h"
+#include "../../src/drv/console_chunk.h"
 #include "storage.h"
+
+ZTEST(demo_storage, test_console_chunk_utf8_boundaries) {
+  const uint8_t text[] = "abc\xe3\x81\x82" "def\xf0\x9f\x98\x80";
+  const size_t length = sizeof(text) - 1;
+
+  zassert_equal(console_chunk_size(text, length, length), length);
+  zassert_equal(console_chunk_size(text, length, 4), 3);
+  zassert_equal(console_chunk_size(text + 3, length - 3, 4), 4);
+  zassert_equal(console_chunk_size(text, length, 12), 9);
+  zassert_equal(console_chunk_size(text, length, 0), 0);
+}
 
 static const uint8_t legacy[] = "RITE0300\0\0\0\x14" "abcdefgh";
 static const uint8_t previous[] = "RITE0400\0\0\0\x14" "oldslot2";

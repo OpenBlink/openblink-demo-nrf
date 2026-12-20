@@ -8,6 +8,7 @@
  * @details Implements the Blink service for transferring bytecode over BLE
  */
 #include "ble_blink.h"
+#include "console_chunk.h"
 
 #include <assert.h>
 #include <errno.h>
@@ -200,7 +201,8 @@ static void flush_console(struct k_work *work) {
       const uint16_t mtu = bt_gatt_get_mtu(chunk.conn);
       const size_t payload = mtu > 3 ? mtu - 3 : 0;
       for (size_t offset = 0; offset < chunk.length;) {
-        const size_t count = MIN(payload, chunk.length - offset);
+        const size_t count = console_chunk_size(chunk.data + offset,
+                                                chunk.length - offset, payload);
         if (!count || bt_gatt_notify(chunk.conn, attr, chunk.data + offset, count)) {
           break;
         }
@@ -216,7 +218,10 @@ K_WORK_DEFINE(console_work, flush_console);
 void ble_console_notify(const void *data, size_t length) {
   const uint8_t *bytes = data;
   while (length != 0) {
-    struct console_chunk chunk = {.conn = ble_conn_ref(), .length = MIN(length, CONSOLE_CHUNK)};
+    struct console_chunk chunk = {
+        .conn = ble_conn_ref(),
+        .length = console_chunk_size(bytes, length, CONSOLE_CHUNK),
+    };
     if (!chunk.conn) {
       return;
     }
