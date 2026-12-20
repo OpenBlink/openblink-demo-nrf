@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ncs:
+    name: nRF Connect SDK v3.4.2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bison gcc-multilib gperf ninja-build rake
+      - name: Install Nordic toolchain
+        run: |
+          mkdir -p "$RUNNER_TEMP/nrf-bin"
+          cli="$RUNNER_TEMP/nrf-bin/nrfutil"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://files.nordicsemi.com/artifactory/swtools/external/nrfutil/executables/x86_64-unknown-linux-gnu/nrfutil \
+            -o "$cli"
+          printf '%s  %s\n' a14996288928a92081cadeefd2dd37fcb54ee99a568fd4eaa6fb9586a51fba57 "$cli" \
+            | sha256sum --check
+          chmod +x "$cli"
+          "$cli" install sdk-manager=1.17.0
+          "$cli" sdk-manager toolchain install --ncs-version v3.4.2
+          echo "$RUNNER_TEMP/nrf-bin" >> "$GITHUB_PATH"
+      - name: Resolve manifest and build factory bytecode compiler
+        run: |
+          nrfutil sdk-manager toolchain launch --ncs-version v3.4.2 -- west init -l .
+          nrfutil sdk-manager toolchain launch --ncs-version v3.4.2 -- west update
+          bash ../mrubyc-zephyr/scripts/build-mrbc.sh "$RUNNER_TEMP/mrbc"
+          echo "$RUNNER_TEMP/mrbc/bin" >> "$GITHUB_PATH"
+      - name: Build both development kits
+        run: |
+          nrfutil sdk-manager toolchain launch --ncs-version v3.4.2 -- \
+            west build -b nrf52840dk/nrf52840 --sysbuild -d build/nrf52840
+          nrfutil sdk-manager toolchain launch --ncs-version v3.4.2 -- \
+            west build -b nrf54l15dk/nrf54l15/cpuapp --sysbuild -d build/nrf54l15
+      - name: Exercise ZMS migration and Blink v1 on native_sim
+        run: |
+          nrfutil sdk-manager toolchain launch --ncs-version v3.4.2 -- \
+            west build --no-sysbuild -b native_sim tests/storage -d build/storage
+          timeout 30s build/storage/zephyr/zephyr.exe -flash_in_ram

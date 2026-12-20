@@ -12,6 +12,8 @@
 
 #include "../lib/fn.h"
 
+int init_main(void);
+
 /**
  * @brief Reboots the device
  *

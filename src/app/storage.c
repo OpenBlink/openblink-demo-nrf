@@ -74,77 +74,70 @@ fn_t storage_init(void) {
   return kSuccess;
 }
 
-/**
- * @brief Reads data from storage with history counter
- *
- * @param kId Storage identifier
- * @param data Buffer to store the read data
- * @param kLength Maximum length of the buffer
- * @param kHistoryCounter History version to read (0 for latest)
- * @return ssize_t The number of bytes read, or negative on error
- */
-ssize_t storage_read_hist(const storage_id_t kId, void *const data,
-                          const size_t kLength,
-                          const uint16_t kHistoryCounter) {
-  ssize_t kRc =
-      zms_read_hist(&fs, (uint32_t)kId, data, kLength, kHistoryCounter);
-  LOG_DBG("storage_read_hist ID:%d, Length:%d, Cnt:%d, Return:%d", kId, kLength,
-          kHistoryCounter, kRc);
-  return kRc;
+static enum openblink_status storage_result(ssize_t result, size_t *count) {
+  if (result < 0) {
+    return result == -ENOENT ? OPENBLINK_NOT_FOUND : OPENBLINK_IO_ERROR;
+  }
+  if (count) {
+    *count = result;
+  }
+  return OPENBLINK_OK;
 }
 
-/**
- * @brief Reads latest data from storage
- *
- * @param kId Storage identifier
- * @param data Buffer to store the read data
- * @param kLength Maximum length of the buffer
- * @return ssize_t The number of bytes read, or negative on error
- */
-ssize_t storage_read(const storage_id_t kId, void *const data,
-                     const size_t kLength) {
-  return storage_read_hist(kId, data, kLength, 0);
+static uint32_t readable_id(uint32_t id, ssize_t *size) {
+  *size = zms_get_data_length(&fs, id);
+  if (*size == -ENOENT) {
+    const ssize_t reset = zms_get_data_length(&fs, STORAGE_LEGACY_RESET);
+    if (reset == -ENOENT) {
+      id = id == STORAGE_SLOT1 ? STORAGE_LEGACY_SLOT1 : STORAGE_LEGACY_SLOT2;
+      *size = zms_get_data_length(&fs, id);
+    } else if (reset < 0) {
+      *size = reset;
+    }
+  }
+  return id;
 }
 
-/**
- * @brief Writes data to storage
- *
- * @param kId Storage identifier
- * @param kData Pointer to the data to write
- * @param kLength Length of the data
- * @return ssize_t The number of bytes written, or negative on error
- */
-ssize_t storage_write(const storage_id_t kId, const void *const kData,
-                      const size_t kLength) {
+enum openblink_status storage_length(void *user, uint32_t id, size_t *length) {
+  ssize_t size;
+  readable_id(id, &size);
+  return storage_result(size, length);
+}
+
+enum openblink_status storage_read(void *user, uint32_t id, uint8_t *data,
+                                  size_t capacity, size_t *read) {
+  ssize_t size;
+  id = readable_id(id, &size);
+  if (size < 0) {
+    return storage_result(size, NULL);
+  }
+  return storage_result(zms_read(&fs, id, data, capacity), read);
+}
+
+enum openblink_status storage_write(void *user, uint32_t id, const uint8_t *data,
+                                   size_t length, size_t *written) {
+  if (id != STORAGE_SLOT1 && id != STORAGE_SLOT2) {
+    return OPENBLINK_READ_ONLY;
+  }
+  const ssize_t result = zms_write(&fs, id, data, length);
+  return result == 0 ? OPENBLINK_UNCHANGED : storage_result(result, written);
+}
+
+enum openblink_status storage_delete(void *user, uint32_t id) {
+  if (id != STORAGE_SLOT1 && id != STORAGE_SLOT2) {
+    return OPENBLINK_READ_ONLY;
+  }
+  return storage_result(zms_delete(&fs, id), NULL);
+}
+
+fn_t storage_factory_reset(void) {
+  const uint8_t marker = 1;
   k_mutex_lock(&mutex_storage, K_FOREVER);
-  ssize_t kRc = zms_write(&fs, (uint32_t)kId, kData, kLength);
+  const ssize_t marked = zms_write(&fs, STORAGE_LEGACY_RESET, &marker, sizeof(marker));
+  const bool slot1 = storage_delete(NULL, STORAGE_SLOT1) >= OPENBLINK_OK;
+  const bool slot2 = storage_delete(NULL, STORAGE_SLOT2) >= OPENBLINK_OK;
   k_mutex_unlock(&mutex_storage);
-  LOG_DBG("storage_write ID:%d, Length:%d, Return:%d", kId, kLength, kRc);
-  return kRc;
-}
-
-/**
- * @brief Gets the length of data in storage
- *
- * @param kId Storage identifier
- * @return ssize_t The length of the data, or negative on error
- */
-ssize_t storage_get_data_length(const storage_id_t kId) {
-  return zms_get_data_length(&fs, (uint32_t)kId);
-}
-
-/**
- * @brief Deletes data from storage
- *
- * @param kId Storage identifier
- * @return int 0 on success, negative on error
- */
-int storage_delete(const storage_id_t kId) {
-  k_mutex_lock(&mutex_storage, K_FOREVER);
-  int kRc = zms_delete(&fs, (uint32_t)kId);
-  k_mutex_unlock(&mutex_storage);
-  LOG_DBG("storage_delete ID:%d, Return:%d", kId, kRc);
-  return kRc;
+  return marked >= 0 && slot1 && slot2 ? kSuccess : kFailure;
 }
 
 /**

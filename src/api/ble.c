@@ -9,7 +9,7 @@
  */
 #include "ble.h"
 
-#include "../../mrubyc/src/mrubyc.h"
+#include <mrubyc.h>
 #include "../drv/ble.h"
 #include "../lib/fn.h"
 

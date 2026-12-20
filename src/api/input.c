@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <zephyr/logging/log.h>
 
-#include "../../mrubyc/src/mrubyc.h"
+#include <mrubyc.h>
 #include "../drv/gpio.h"
 #include "../lib/fn.h"
 #include "symbol.h"

@@ -12,7 +12,7 @@
 
 #include <stdbool.h>
 
-#include "../../mrubyc/src/mrubyc.h"
+#include <mrubyc.h>
 
 /**
  * @brief Converts mruby/c boolean type to C boolean

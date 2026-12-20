@@ -12,7 +12,7 @@
 #include <stdbool.h>
 #include <zephyr/logging/log.h>
 
-#include "../../mrubyc/src/mrubyc.h"
+#include <mrubyc.h>
 
 LOG_MODULE_REGISTER(api_api, LOG_LEVEL_DBG);
 

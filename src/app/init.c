@@ -24,26 +24,12 @@
 #include "app_version.h"
 #include "blink.h"
 #include "comm.h"
+#include "core.h"
 #include "ncs_version.h"
 #include "storage.h"
 #include "version.h"
 
 LOG_MODULE_REGISTER(app_init, LOG_LEVEL_DBG);
-
-/** @brief External mutex for storage operations */
-extern struct k_mutex mutex_storage;
-
-/**
- * @brief Main initialization function called during system boot
- *
- * @return int EXIT_SUCCESS on success, EXIT_FAILURE on failure
- */
-static int init_main(void);
-
-/**
- * @brief Register init_main as a system initialization function
- */
-SYS_INIT(init_main, APPLICATION, 0);
 
 /**
  * @brief Main initialization function called during system boot
@@ -53,7 +39,7 @@ SYS_INIT(init_main, APPLICATION, 0);
  *
  * @return int EXIT_SUCCESS on success, EXIT_FAILURE on failure
  */
-static int init_main(void) {
+int init_main(void) {
   int64_t timestamp = k_uptime_get();
   fn_t ret = kSuccess;
   uint32_t reset_cause = 0x00U;
@@ -84,7 +70,9 @@ static int init_main(void) {
   LOG_INF("ZMS storage max data size: %zu", storage_maximum_data_size());
   ret = (kSuccess != api_symbol_init()) ? kFailure : ret;
   ret = (kSuccess != drv_gpio_init()) ? kFailure : ret;
-  ret = (kSuccess != comm_init()) ? kFailure : ret;
+  if (ret == kSuccess && (core_init() != kSuccess || comm_init() != kSuccess)) {
+    ret = kFailure;
+  }
 
   // ==============================
   // Result
@@ -132,8 +120,10 @@ fn_t init_reboot(void) {
  * @return fn_t kSuccess if successful
  */
 fn_t init_factory_reset(void) {
-  blink_delete(kBlinkSlot1);
-  blink_delete(kBlinkSlot2);
+  const fn_t result = storage_factory_reset();
+  if (result != kSuccess) {
+    LOG_ERR("Factory reset: failed to clear program storage");
+  }
 
   // Clear all Bluetooth bonding/pairing information.
   // BT_ADDR_LE_ANY as the address removes bonds for all peers.
@@ -144,5 +134,5 @@ fn_t init_factory_reset(void) {
     LOG_WRN("Factory reset: failed to clear bonding info (err %d)", err);
   }
 
-  return kSuccess;
+  return result;
 }

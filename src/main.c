@@ -28,6 +28,9 @@ static void judge_factory_reset(void);
  * @return EXIT_FAILURE if the program exits unexpectedly
  */
 int main(void) {
+  if (init_main() != EXIT_SUCCESS) {
+    return EXIT_FAILURE;
+  }
   while (1) {
     judge_factory_reset();
     k_msleep(100);

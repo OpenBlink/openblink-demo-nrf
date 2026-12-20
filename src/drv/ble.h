@@ -31,10 +31,7 @@ enum {
   BLE_EVENT_DISCONNECTED, /**< BLE connection terminated */
   BLE_EVENT_RECEIVED,     /**< Data received over BLE */
   BLE_EVENT_SENT,         /**< Data sent over BLE */
-  BLE_EVENT_BLINK,        /**< Blink bytecode received */
   BLE_EVENT_STATUS,       /**< Status information requested */
-  BLE_EVENT_REBOOT,       /**< Reboot request received */
-  BLE_EVENT_RELOAD,       /**< Reload request received */
 };
 
 /**
@@ -59,17 +56,8 @@ typedef struct {
     struct {
     } sent; /**< Data sent event data (empty) */
     struct {
-      int slot;                /**< Slot for bytecode storage */
-      uint8_t *blink_bytecode; /**< Pointer to bytecode data */
-      size_t length;           /**< Length of bytecode */
-    } blink;
-    struct {
       uint16_t mtu; /**< Maximum Transmission Unit */
     } status;
-    struct {
-    } reboot; /**< Reboot event data (empty) */
-    struct {
-    } reload; /**< Reload event data (empty) */
   };
 } BLE_PARAM;
 #pragma pack()
@@ -93,6 +81,7 @@ typedef struct {
 
 /** @brief Global BLE context (defined in ble.c) */
 extern BLE_CONTEXT ble_context;
+struct bt_conn *ble_conn_ref(void);
 
 /**
  * @brief Initializes the BLE subsystem

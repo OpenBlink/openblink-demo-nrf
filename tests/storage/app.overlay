@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+&{/flash-controller@0/flash@0/partitions} {
+	zms_storage: partition@100000 {
+		label = "zms-storage";
+		reg = <0x100000 0x1e000>;
+	};
+};

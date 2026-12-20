@@ -126,14 +126,19 @@ OpenBlink をビルドする前に、以下の開発環境をセットアップ�
 - **nRF Connect SDK** v3.4.2 — [公式インストールガイド](https://docs.nordicsemi.com/bundle/ncs-latest/page/nrf/installation/install_ncs.html) を参照
 - **nRF Connect SDK ツールチェーン** v3.4.2
 - **west**（nRF Connect SDK と一緒にインストールされます）
-- **Ruby**（mruby/cのautogenファイル生成に必要）
+- **Ruby/Rake、Bison、ホスト C コンパイラ**（mruby 4.1.1 の `mrbc` のビルド用）
 
 ### リポジトリのクローン
 
+このデモは NCS 3.4.x LTS を対象とし、`west.yml` で 3.4.2 と OpenBlink の両モジュールのコミットを固定します。既存の west ワークスペースの外で、NCS 3.4.2 のツールチェーン環境から実行してください。
+
 ```console
-$ git clone https://github.com/OpenBlink/openblink.git
-$ cd openblink
-$ git submodule update --init --recursive
+$ west init -m https://github.com/OpenBlink/openblink-demo-nrf.git workspace
+$ cd workspace
+$ west update
+$ bash mrubyc-zephyr/scripts/build-mrbc.sh "$PWD/.mrbc"
+$ export PATH="$PWD/.mrbc/bin:$PATH"
+$ cd openblink-demo-nrf
 ```
 
 ### ビルド
@@ -153,6 +158,10 @@ $ west build -b nrf52840dk/nrf52840 --sysbuild
 ```console
 $ west flash
 ```
+
+### バイトコードとストレージの移行
+
+信頼できる RITE0400 バイトコードのみを使用してください。新規書き込みにはスロット 1/2 に対応する ZMS ID 3/4 を使用します。新 ID にデータがない場合は旧 ID 1/2 を変更せずに読み、RITE0300 または利用できないデータなら工場出荷時のプログラムに戻ります。SW1 と SW4 を 10 秒間長押しすると、新スロットと BLE ボンドを消去し、旧 ID へのフォールバックを無効にしますが、旧データは消去しません。ボタンを離すと再起動します。Blink v1 の `R` は再起動のみです。ロールバック用データを残すには全消去を避けてください。
 
 書き込みが完了すると、デバイスは `OpenBlink` という名前で BLE アドバタイズを開始します。[VSCode 拡張機能](https://github.com/OpenBlink/openblink-vscode-extension) または [Web IDE](https://github.com/OpenBlink/openblink-webide) から接続して Blink を始めましょう。
 

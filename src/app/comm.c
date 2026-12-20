@@ -23,8 +23,7 @@
 #include "../drv/ble_blink.h"
 #include "../lib/fn.h"
 #include "blink.h"
-#include "init.h"
-#include "mrubyc_vm.h"
+#include "core.h"
 
 LOG_MODULE_REGISTER(app_comm, LOG_LEVEL_DBG);
 
@@ -46,6 +45,7 @@ static int ble_event_cb(BLE_PARAM* param) {
       break;
 
     case BLE_EVENT_DISCONNECTED:
+      core_disconnect();
       LOG_DBG("COMM: Disconnected (%d)", param->disconnected.reason);
       break;
 
@@ -55,37 +55,13 @@ static int ble_event_cb(BLE_PARAM* param) {
     case BLE_EVENT_SENT:
       break;
 
-    case BLE_EVENT_BLINK:
-      uint8_t* blink_bytecode = (uint8_t*)param->blink.blink_bytecode;
-      LOG_DBG("COMM: Blink ... Slot:%d Size:%d", param->blink.slot,
-              param->blink.length);
 
-      ssize_t size = blink_store((blink_slot_t)(param->blink.slot),
-                                 blink_bytecode, param->blink.length);
-      // size:0  NoChange
-      // size:>0 Success
-      // size:-1 Error
-      if (size >= 0) {
-        LOG_DBG("COMM: Success");
-      } else {
-        LOG_ERR("COMM: Blink Store Error %d", size);
-        err = -1;
-      }
-      break;
 
     case BLE_EVENT_STATUS:
       param->status.mtu = ble_get_mtu();
       break;
 
-    case BLE_EVENT_RELOAD:
-      LOG_DBG("COMM:Reloading ...");
-      app_mrubyc_vm_restart();
-      break;
 
-    case BLE_EVENT_REBOOT:
-      LOG_DBG("COMM:Rebooting ...");
-      init_reboot();
-      break;
 
     default:
       LOG_ERR("COMM: Unknown event %d", param->event);
@@ -134,7 +110,8 @@ fn_t comm_init(void) {
  */
 fn_t comm_disconnect(void) {
   LOG_DBG("COMM: Disconnecting...");
-  ble_print("Disconnecting...");
+  static const char message[] = "Disconnecting...";
+  ble_console_notify(message, sizeof(message) - 1);
   fn_t ret = (ble_disconnect() == 0) ? kSuccess : kFailure;
   return ret;
 }

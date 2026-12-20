@@ -31,7 +31,7 @@
 | 命令 | 代码 | 描述             |
 | ---- | ---- | ---------------- |
 | 数据 | 'D'  | 传输字节码块     |
-| 程序 | 'P'  | 执行传输的字节码 |
+| 程序 | 'P'  | 验证并保存传输的字节码 |
 | 重置 | 'R'  | 重置设备         |
 | 重载 | 'L'  | 重载字节码       |
 
@@ -93,25 +93,13 @@
   |                                               |
 ```
 
-### BLE 事件
 
-| 事件                   | 描述                |
-| ---------------------- | ------------------- |
-| BLE_EVENT_INITIALIZED  | BLE 堆栈已初始化    |
-| BLE_EVENT_CONNECTED    | BLE 连接已建立      |
-| BLE_EVENT_DISCONNECTED | BLE 连接已终止      |
-| BLE_EVENT_RECEIVED     | 通过 BLE 接收数据   |
-| BLE_EVENT_SENT         | 通过 BLE 发送数据   |
-| BLE_EVENT_BLINK        | 接收到 Blink 字节码 |
-| BLE_EVENT_STATUS       | 请求状态信息        |
-| BLE_EVENT_REBOOT       | 接收到重启请求      |
-| BLE_EVENT_RELOAD       | 接收到重载请求      |
 
 ## 错误处理
 
 ### 错误通知
 
-字节码传输或执行期间的错误通过控制台特性的通知报告。通知包含错误消息字符串。
+编程响应和传输错误通过 Program 特性通知。Ruby 标准输出使用 Console 特性和 RTT。
 
 ### 常见错误
 
@@ -121,14 +109,14 @@
 | "ERROR: Blink data size error"      | 数据块大小与预期大小不匹配   |
 | "ERROR: Size exceeds buffer limits" | 字节码大小超过允许的最大大小 |
 | "ERROR: CRC mismatch"               | CRC 校验和验证失败           |
-| "ERROR: Blink program error"        | 字节码执行期间出错           |
+| "ERROR: Blink program error"        | 字节码验证或存储失败         |
 | "ERROR: Blink unknown type"         | 接收到未知命令类型           |
 
 ## 实现注意事项
 
 ### 最大字节码大小
 
-最大字节码大小在实现中由`BLINK_MAX_BYTECODE_SIZE`定义。
+每个槽最多允许 4,016 字节。
 
 ### CRC 计算
 

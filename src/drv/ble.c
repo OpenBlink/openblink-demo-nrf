@@ -33,6 +33,14 @@ LOG_MODULE_REGISTER(drv_ble, LOG_LEVEL_DBG);
 
 /** @brief Global BLE context */
 BLE_CONTEXT ble_context;
+static struct k_spinlock connection_lock;
+
+struct bt_conn *ble_conn_ref(void) {
+  k_spinlock_key_t key = k_spin_lock(&connection_lock);
+  struct bt_conn *conn = ble_context.conn ? bt_conn_ref(ble_context.conn) : NULL;
+  k_spin_unlock(&connection_lock, key);
+  return conn;
+}
 
 /** @brief Work item for restarting advertising from system workqueue */
 static struct k_work adv_work;
@@ -72,10 +80,13 @@ static void on_connected(struct bt_conn *conn, uint8_t err) {
     return;
   }
 
-  if (ble_context.conn) {
-    bt_conn_unref(ble_context.conn);
-  }
+  k_spinlock_key_t key = k_spin_lock(&connection_lock);
+  struct bt_conn *previous = ble_context.conn;
   ble_context.conn = bt_conn_ref(conn);
+  k_spin_unlock(&connection_lock, key);
+  if (previous) {
+    bt_conn_unref(previous);
+  }
 
   // bt_conn_get_info() is for logging only; failure does not affect connection tracking
   struct bt_conn_info info;
@@ -120,9 +131,14 @@ static void on_disconnected(struct bt_conn *conn, uint8_t reason) {
   LOG_INF("BLE: Disconnected (reason 0x%02x %s)", reason,
           bt_hci_err_to_str(reason));
 
-  if (ble_context.conn == conn) {
-    bt_conn_unref(ble_context.conn);
+  k_spinlock_key_t key = k_spin_lock(&connection_lock);
+  bool active = ble_context.conn == conn;
+  if (active) {
     ble_context.conn = NULL;
+  }
+  k_spin_unlock(&connection_lock, key);
+  if (active) {
+    bt_conn_unref(conn);
   }
 
   {
@@ -375,14 +391,11 @@ int ble_init(BLE_CALLBACK cb) {
  */
 int ble_disconnect() {
   LOG_INF("BLE: Disconnecting...");
-  struct bt_conn *conn = ble_context.conn;
+  struct bt_conn *conn = ble_conn_ref();
   if (conn == NULL) {
     return 0;
   }
 
-  // Take our own reference to ensure the connection object remains valid
-  // even if on_disconnected fires concurrently and releases ble_context.conn.
-  conn = bt_conn_ref(conn);
   int err = bt_conn_disconnect(conn, BT_HCI_ERR_REMOTE_USER_TERM_CONN);
   if (err) {
     LOG_ERR("BLE: Failed to disconnect (err %d)", err);
@@ -457,13 +470,11 @@ int ble_stop_advertising() {
  * @return uint16_t Current MTU size in bytes
  */
 uint16_t ble_get_mtu() {
-  struct bt_conn *conn = ble_context.conn;
+  struct bt_conn *conn = ble_conn_ref();
   if (conn == NULL) {
     return BLE_ATT_MTU_DEFAULT;
   }
 
-  // Take our own reference to ensure the connection object remains valid
-  conn = bt_conn_ref(conn);
   uint16_t mtu = bt_gatt_get_mtu(conn);
   bt_conn_unref(conn);
   return mtu;
@@ -480,7 +491,9 @@ uint16_t ble_get_mtu() {
  * @return int 0=Off, 1=Advertising, 2=Connected
  */
 int ble_get_state(void) {
-  if (ble_context.conn != NULL) {
+  struct bt_conn *conn = ble_conn_ref();
+  if (conn) {
+    bt_conn_unref(conn);
     return 2;
   }
   if (ble_context.advertising) {
