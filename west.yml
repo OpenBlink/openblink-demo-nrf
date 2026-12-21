@@ -1,0 +1,14 @@
+manifest:
+  projects:
+    - name: nrf
+      url: https://github.com/nrfconnect/sdk-nrf
+      revision: v3.4.2
+      import: true
+    - name: openblink
+      url: https://github.com/OpenBlink/openblink
+      revision: 9985be0d7848a89355862a4304f35034e3589fcf
+    - name: mrubyc-zephyr
+      url: https://github.com/OpenBlink/mrubyc-zephyr
+      revision: 6bbc24d6bd186b9ec691c5e6f675ed392ae74d18
+  self:
+    path: openblink-demo-nrf

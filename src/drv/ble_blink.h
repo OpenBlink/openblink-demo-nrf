@@ -10,7 +10,7 @@
 #ifndef DRV_BLE_BLINK_H
 #define DRV_BLE_BLINK_H
 
-#include <stdint.h>
+#include <stddef.h>
 #include <zephyr/bluetooth/uuid.h>
 
 /**
@@ -26,14 +26,9 @@
  *
  * @return int 0 on success, negative on error
  */
-int ble_blink_init();
+int ble_blink_init(void);
 
-/**
- * @brief Sends a string over BLE console characteristic
- *
- * @param data String to send
- * @return int 0 on success, negative on error
- */
-int ble_print(const char *data);
+void ble_program_notify(const char *data, size_t length);
+void ble_console_notify(const void *data, size_t length);
 
 #endif  // DRV_BLE_BLINK_H

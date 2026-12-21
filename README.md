@@ -126,14 +126,19 @@ Before building OpenBlink, set up the following:
 - **nRF Connect SDK** v3.4.2 — see the [official installation guide](https://docs.nordicsemi.com/bundle/ncs-latest/page/nrf/installation/install_ncs.html)
 - **nRF Connect SDK toolchain** v3.4.2
 - **west** (installed with the nRF Connect SDK)
-- **Ruby** (required for generating mruby/c autogen files)
+- **Ruby/Rake, Bison and a host C compiler** (for the pinned mruby 4.1.1 `mrbc`)
 
 ### Clone the repository
 
+The demo uses NCS 3.4.x LTS, pinned to 3.4.2 in `west.yml`. The manifest also pins the two OpenBlink modules by commit. Run these commands in the NCS 3.4.2 toolchain environment, outside any existing west workspace.
+
 ```console
-$ git clone https://github.com/OpenBlink/openblink.git
-$ cd openblink
-$ git submodule update --init --recursive
+$ west init -m https://github.com/OpenBlink/openblink-demo-nrf.git workspace
+$ cd workspace
+$ west update
+$ bash mrubyc-zephyr/scripts/build-mrbc.sh "$PWD/.mrbc"
+$ export PATH="$PWD/.mrbc/bin:$PATH"
+$ cd openblink-demo-nrf
 ```
 
 ### Build
@@ -153,6 +158,10 @@ $ west build -b nrf52840dk/nrf52840 --sysbuild
 ```console
 $ west flash
 ```
+
+### Bytecode and storage upgrades
+
+Only load trusted RITE0400 bytecode. Downloads use the original ZMS IDs 1 and 2 for slots 1 and 2. RITE0300 or unusable data falls back to the factory program; a successful upload replaces the stored data. Holding SW1 and SW4 for ten seconds erases both program slots and clears BLE bonds. Release the buttons to reboot. Blink v1 `R` is just a reboot.
 
 Once flashing completes, the device starts advertising over BLE as `OpenBlink`. Connect from the [VSCode extension](https://github.com/OpenBlink/openblink-vscode-extension) or the [Web IDE](https://github.com/OpenBlink/openblink-webide) to start Blinking.
 

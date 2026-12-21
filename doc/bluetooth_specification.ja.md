@@ -31,7 +31,7 @@
 | コマンド   | コード | 説明                         |
 | ---------- | ------ | ---------------------------- |
 | データ     | 'D'    | バイトコードのチャンクを転送 |
-| プログラム | 'P'    | 転送されたバイトコードを実行 |
+| プログラム | 'P'    | 転送されたバイトコードを検証して保存 |
 | リセット   | 'R'    | デバイスをリセット           |
 | リロード   | 'L'    | バイトコードをリロード       |
 
@@ -93,25 +93,13 @@
   |                                               |
 ```
 
-### BLE イベント
 
-| イベント               | 説明                         |
-| ---------------------- | ---------------------------- |
-| BLE_EVENT_INITIALIZED  | BLE スタックが初期化された   |
-| BLE_EVENT_CONNECTED    | BLE 接続が確立された         |
-| BLE_EVENT_DISCONNECTED | BLE 接続が終了した           |
-| BLE_EVENT_RECEIVED     | BLE 経由でデータを受信した   |
-| BLE_EVENT_SENT         | BLE 経由でデータを送信した   |
-| BLE_EVENT_BLINK        | Blink バイトコードを受信した |
-| BLE_EVENT_STATUS       | ステータス情報が要求された   |
-| BLE_EVENT_REBOOT       | 再起動要求を受信した         |
-| BLE_EVENT_RELOAD       | リロード要求を受信した       |
 
 ## エラー処理
 
 ### エラー通知
 
-バイトコード転送または実行中のエラーは、コンソール特性を通じて通知されます。通知にはエラーメッセージ文字列が含まれます。
+Program の応答と転送エラーは Program 特性で通知します。Ruby の標準出力には Console 特性と RTT を使用します。
 
 ### 一般的なエラー
 
@@ -121,14 +109,14 @@
 | "ERROR: Blink data size error"      | データチャンクサイズが予想サイズと一致しない   |
 | "ERROR: Size exceeds buffer limits" | バイトコードサイズが許容最大サイズを超えている |
 | "ERROR: CRC mismatch"               | CRC チェックサム検証に失敗した                 |
-| "ERROR: Blink program error"        | バイトコード実行中のエラー                     |
+| "ERROR: Blink program error"        | バイトコードの検証または保存に失敗             |
 | "ERROR: Blink unknown type"         | 不明なコマンドタイプを受信した                 |
 
 ## 実装に関する注意
 
 ### 最大バイトコードサイズ
 
-最大バイトコードサイズは実装内で`BLINK_MAX_BYTECODE_SIZE`として定義されています。
+スロットごとの最大バイトコードサイズは 4,016 バイトです。
 
 ### CRC 計算
 

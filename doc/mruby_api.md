@@ -99,6 +99,11 @@ end
 
 ## Blink Class
 
+A Blink v1 `L` reloads the whole VM. The VM owner stops the two slot tasks and
+re-registers the board APIs for the next generation. Tasks created with
+`Task.create` are not stopped individually; if the VM does not return within
+two seconds after reload can start, the supervisor reboots the device.
+
 ### req_reload? Method (Deprecated)
 
 #### Arguments

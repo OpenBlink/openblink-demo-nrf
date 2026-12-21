@@ -12,7 +12,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "../../mrubyc/src/mrubyc.h"
+#include <mrubyc.h>
 #include "../lib/fn.h"
 
 /**

@@ -126,14 +126,19 @@ OpenBlink 非常重视**在真实硬件上进行黑客创造的乐趣**。每一
 - **nRF Connect SDK** v3.4.2 — 请参阅 [官方安装指南](https://docs.nordicsemi.com/bundle/ncs-latest/page/nrf/installation/install_ncs.html)
 - **nRF Connect SDK 工具链** v3.4.2
 - **west**（随 nRF Connect SDK 一同安装）
-- **Ruby**（生成 mruby/c autogen 文件所需）
+- **Ruby/Rake、Bison 和主机 C 编译器**（用于构建 mruby 4.1.1 的 `mrbc`）
 
 ### 克隆仓库
 
+本演示面向 NCS 3.4.x LTS。`west.yml` 固定 NCS 3.4.2 和两个 OpenBlink 模块的提交。请在现有 west 工作区之外、使用 NCS 3.4.2 工具链环境执行。
+
 ```console
-$ git clone https://github.com/OpenBlink/openblink.git
-$ cd openblink
-$ git submodule update --init --recursive
+$ west init -m https://github.com/OpenBlink/openblink-demo-nrf.git workspace
+$ cd workspace
+$ west update
+$ bash mrubyc-zephyr/scripts/build-mrbc.sh "$PWD/.mrbc"
+$ export PATH="$PWD/.mrbc/bin:$PATH"
+$ cd openblink-demo-nrf
 ```
 
 ### 构建
@@ -153,6 +158,10 @@ $ west build -b nrf52840dk/nrf52840 --sysbuild
 ```console
 $ west flash
 ```
+
+### 字节码和存储迁移
+
+只加载受信任的 RITE0400 字节码。下载使用原有的 ZMS ID 1、2，分别对应插槽 1、2。遇到 RITE0300 或不可用的数据时回退到出厂程序；上传成功后将替换存储的数据。同时长按 SW1 和 SW4 十秒会清除两个程序插槽和 BLE 绑定。松开按键后重启。Blink v1 的 `R` 只会重启。
 
 烧录完成后，设备会以 `OpenBlink` 为名开始 BLE 广播。通过 [VSCode 扩展](https://github.com/OpenBlink/openblink-vscode-extension) 或 [Web IDE](https://github.com/OpenBlink/openblink-webide) 连接即可开始 Blink。
 

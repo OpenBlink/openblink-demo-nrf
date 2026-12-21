@@ -31,7 +31,7 @@ This document describes the Bluetooth Low Energy (BLE) communication specificati
 | Command | Code | Description                       |
 | ------- | ---- | --------------------------------- |
 | Data    | 'D'  | Transfers a chunk of bytecode     |
-| Program | 'P'  | Executes the transferred bytecode |
+| Program | 'P'  | Validates and stores the transferred bytecode |
 | Reset   | 'R'  | Resets the device                 |
 | Reload  | 'L'  | Reloads the bytecode              |
 
@@ -93,25 +93,13 @@ Client                                      OpenBlink Device
   |                                               |
 ```
 
-### BLE Events
 
-| Event                  | Description                    |
-| ---------------------- | ------------------------------ |
-| BLE_EVENT_INITIALIZED  | BLE stack has been initialized |
-| BLE_EVENT_CONNECTED    | BLE connection established     |
-| BLE_EVENT_DISCONNECTED | BLE connection terminated      |
-| BLE_EVENT_RECEIVED     | Data received over BLE         |
-| BLE_EVENT_SENT         | Data sent over BLE             |
-| BLE_EVENT_BLINK        | Blink bytecode received        |
-| BLE_EVENT_STATUS       | Status information requested   |
-| BLE_EVENT_REBOOT       | Reboot request received        |
-| BLE_EVENT_RELOAD       | Reload request received        |
 
 ## Error Handling
 
 ### Error Notifications
 
-Errors during bytecode transfer or execution are reported through notifications on the Console characteristic. The notification contains an error message string.
+Program replies and transfer errors are sent as notifications on the Program characteristic. Ruby standard output uses the Console characteristic and RTT.
 
 ### Common Errors
 
@@ -121,14 +109,14 @@ Errors during bytecode transfer or execution are reported through notifications 
 | "ERROR: Blink data size error"      | Data chunk size does not match expected size |
 | "ERROR: Size exceeds buffer limits" | Bytecode size exceeds maximum allowed size   |
 | "ERROR: CRC mismatch"               | CRC checksum verification failed             |
-| "ERROR: Blink program error"        | Error during bytecode execution              |
+| "ERROR: Blink program error"        | Bytecode validation or storage failed        |
 | "ERROR: Blink unknown type"         | Unknown command type received                |
 
 ## Implementation Notes
 
 ### Maximum Bytecode Size
 
-The maximum bytecode size is defined by `BLINK_MAX_BYTECODE_SIZE` in the implementation.
+The demo accepts a maximum of 4,016 bytes per slot.
 
 ### CRC Calculation
 
