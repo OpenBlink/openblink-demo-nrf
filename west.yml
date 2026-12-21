@@ -6,9 +6,9 @@ manifest:
       import: true
     - name: openblink
       url: https://github.com/OpenBlink/openblink
-      revision: 601229feeeca376f7bafdd4b0525f596605dafca
+      revision: 40d1d59860177f5ecb1756a4f913a1a2a1466249
     - name: mrubyc-zephyr
       url: https://github.com/OpenBlink/mrubyc-zephyr
-      revision: 857e5ad9cb418f9aa73e96fb43ef31291574de33
+      revision: 1e030c3040dcf37978a21bec4174ce5f86682210
   self:
     path: openblink-demo-nrf
